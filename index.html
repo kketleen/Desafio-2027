@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#176b52">
+<meta name="description" content="Acompanhe seus 200 depósitos e alcance sua meta de R$ 20.100 em 2027.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Desafio dos Depósitos 2027</title>
+<style>
+:root{--green:#176b52;--green2:#e4f3ec;--ink:#19352c;--muted:#6d8179;--bg:#f5f8f6;--card:#fff;--line:#e1eae5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:760px;margin:auto;padding:22px 16px 40px}
+header{text-align:center;padding:16px 8px 20px}
+.eyebrow{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--green);font-weight:800}
+h1{font-size:clamp(27px,6vw,38px);margin:8px 0 5px;line-height:1.1}
+.sub{color:var(--muted);margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 5px 18px #183b2b0a}
+.total{font-size:clamp(32px,8vw,46px);font-weight:850;letter-spacing:-1.5px;color:var(--green);margin:3px 0}
+.label{font-size:13px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.stat{background:#f7faf8;border-radius:13px;padding:12px}
+.stat strong{display:block;font-size:20px;margin-top:3px}
+.progress-head{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:14px;margin-bottom:9px}
+.track{height:12px;background:#e8efeb;border-radius:20px;overflow:hidden}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#176b52,#45a77e);border-radius:20px;transition:width .2s}
+.toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;justify-content:space-between}
+button{font:inherit;border:0;border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer}
+.primary{background:var(--green);color:white}.soft{background:var(--green2);color:var(--green)}.plain{background:#f0f4f1;color:#42584f}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px}
+.num{min-height:52px;border:1px solid var(--line);background:white;color:var(--ink);border-radius:12px;font-weight:750;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px}
+.num small{font-size:9px;font-weight:600;color:var(--muted)}
+.num.done{background:var(--green2);border-color:#9ccdb6;color:#145b43}
+.num.done small{color:#267653}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.actions button{flex:1}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(10,minmax(0,1fr))}.num{min-height:58px}}
+@media(max-width:360px){.grid{gap:5px}.num{font-size:13px;min-height:46px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">Projeto de economia • 2027</div>
+<h1>Desafio dos Depósitos</h1>
+<p class="sub">Um depósito por vez. Uma conquista de cada vez. ✨</p>
+</header>
+<section class="card">
+<div class="label">Meta total do desafio</div>
+<div class="total">R$ 20.100,00</div>
+<div class="progress-head"><span>Seu progresso</span><span id="percent">0%</span></div>
+<div class="track"><div class="fill" id="bar"></div></div>
+<div class="stats">
+<div class="stat"><span class="label">Já depositado</span><strong id="saved">R$ 0,00</strong></div>
+<div class="stat"><span class="label">Falta guardar</span><strong id="remaining">R$ 20.100,00</strong></div>
+<div class="stat"><span class="label">Depósitos concluídos</span><strong id="count">0 de 200</strong></div>
+<div class="stat"><span class="label">Maior depósito marcado</span><strong id="highest">—</strong></div>
+</div>
+</section>
+<section class="card">
+<div class="toolbar">
+<div><strong>Marque seus depósitos</strong><div class="label">Toque em um número para marcar ou desmarcar.</div></div>
+<button class="soft" id="share">Compartilhar</button>
+</div>
+<div class="grid" id="numbers" aria-label="Números do desafio"></div>
+<div class="actions">
+<button class="plain" id="export">Fazer backup</button>
+<button class="plain" id="reset">Zerar marcações</button>
+</div>
+<p class="note">O progresso fica salvo neste navegador e neste dispositivo. Use “Fazer backup” para guardar uma cópia ou transferir suas marcações.</p>
+</section>
+<footer>Desafio 2027 • Todos os números de 1 a 200, sem faltar nenhum.</footer>
+</main>
+<script>
+const KEY='desafio-depositos-2027-v1';
+let completed=new Set();
+try{completed=new Set(JSON.parse(localStorage.getItem(KEY)||'[]').filter(n=>Number.isInteger(n)&&n>=1&&n<=200));}catch(e){}
+const money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const numbers=document.getElementById('numbers');
+function save(){localStorage.setItem(KEY,JSON.stringify([...completed].sort((a,b)=>a-b)));renderStats();}
+function renderStats(){
+ const sum=[...completed].reduce((a,b)=>a+b,0),count=completed.size,pct=sum/20100*100;
+ document.getElementById('saved').textContent=money(sum);
+ document.getElementById('remaining').textContent=money(20100-sum);
+ document.getElementById('count').textContent=count+' de 200';
+ document.getElementById('highest').textContent=count?money(Math.max(...completed)):'—';
+ document.getElementById('percent').textContent=pct.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+ document.getElementById('bar').style.width=pct+'%';
+}
+for(let n=1;n<=200;n++){
+ const b=document.createElement('button');b.className='num';b.type='button';b.dataset.n=n;
+ b.innerHTML='<span>'+n+'</span><small>'+money(n)+'</small>';
+ b.addEventListener('click',()=>{completed.has(n)?completed.delete(n):completed.add(n);b.classList.toggle('done',completed.has(n));b.setAttribute('aria-pressed',completed.has(n));save();});
+ numbers.appendChild(b);
+}
+function sync(){document.querySelectorAll('.num').forEach(b=>{const yes=completed.has(Number(b.dataset.n));b.classList.toggle('done',yes);b.setAttribute('aria-pressed',yes);});renderStats();}
+sync();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{})); }
+document.getElementById('reset').addEventListener('click',()=>{if(confirm('Tem certeza de que deseja apagar todas as marcações?')){completed.clear();save();sync();}});
+document.getElementById('export').addEventListener('click',()=>{
+ const data=JSON.stringify({app:'Desafio dos Depósitos 2027',completed:[...completed].sort((a,b)=>a-b)},null,2);
+ const blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='backup-desafio-2027.json';a.click();URL.revokeObjectURL(url);
+});
+document.getElementById('share').addEventListener('click',async()=>{
+ const sum=[...completed].reduce((a,b)=>a+b,0);
+ const msg=`Meu Desafio dos Depósitos 2027: ${completed.size} de 200 depósitos concluídos. Já guardei ${money(sum)} de R$ 20.100,00!`;
+ if(navigator.share){try{await navigator.share({title:'Desafio dos Depósitos 2027',text:msg});}catch(e){}}
+ else if(navigator.clipboard){await navigator.clipboard.writeText(msg);alert('Resumo copiado para compartilhar!');}
+ else alert(msg);
+});
+</script>
+</body>
+</html>
